@@ -1,5 +1,5 @@
 // Network-first for the app shell; API calls are never cached.
-const CACHE = 'bakery-v1';
+const CACHE = 'bakery-v2';
 const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

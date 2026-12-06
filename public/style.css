@@ -164,3 +164,8 @@ textarea.in { min-height: 76px; resize: vertical; }
 
 .toast { position: fixed; bottom: calc(92px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 12px; font-size: 14px; z-index: 40; box-shadow: var(--shadow); }
 .count { background: rgba(255, 255, 255, .18); border-radius: 12px; padding: 8px 12px; display: inline-block; margin-top: 8px; font-size: 14px; }
+
+.hint { font-size: 13px; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; }
+.toast { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.toast .undo { color: var(--wheat); font-weight: 800; padding: 2px 4px; }
+.st { width: 28px; height: 28px; border-radius: 9px; }

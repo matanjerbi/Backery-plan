@@ -234,7 +234,10 @@ async function api(request, env, url) {
       Object.assign(obj, { updated_by: who, updated_at: now() });
       await updateRow(db, 'items', id, obj);
       if (body.status && body.status !== existing.status) await addLog(db, who, `${existing.title} ← ${STATUS_HE[body.status] || body.status}`);
-      else if (!body._silent) await addLog(db, who, `עדכן: ${obj.title || existing.title}`);
+      else if (!body._silent) {
+        const changed = ITEM_FIELDS.some((f) => obj[f] !== undefined && String(obj[f]) !== String(existing[f] ?? ''));
+        if (changed) await addLog(db, who, `עדכן: ${obj.title || existing.title}`);
+      }
       return json({ ok: true });
     }
     if (method === 'DELETE') {

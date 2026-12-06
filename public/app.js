@@ -10,7 +10,6 @@ const SECTIONS = {
 };
 const COST_SECTIONS = Object.keys(SECTIONS);
 const STATUS = { todo: 'לא התחיל', doing: 'בתהליך', done: 'הושלם' };
-const NEXT_STATUS = { todo: 'doing', doing: 'done', done: 'todo' };
 const KASHRUT = ['', 'בד"ץ העדה החרדית', 'לנדא', 'רבנות מהדרין', 'אחר'];
 
 // ---------- state ----------
@@ -18,7 +17,7 @@ const S = {
   token: localStorage.getItem('bk_token') || '',
   me: localStorage.getItem('bk_me') || '',
   data: null,
-  filter: 'open',
+  filter: 'all',
   sheetOpen: false,
   loginName: '',
 };
@@ -38,12 +37,13 @@ function timeAgo(iso) {
   if (s < 86400 * 7) return `לפני ${Math.floor(s / 86400)} ימים`;
   return fmtDate(iso);
 }
-function toast(msg) {
+function toast(msg, undo) {
   const t = $('#toast');
-  t.textContent = msg;
+  t.innerHTML = esc(msg) + (undo ? ' <button class="undo">ביטול</button>' : '');
   t.classList.remove('hidden');
+  if (undo) t.querySelector('.undo').onclick = () => { t.classList.add('hidden'); undo(); };
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.add('hidden'), 2200);
+  toast._t = setTimeout(() => t.classList.add('hidden'), undo ? 5000 : 2200);
 }
 
 async function api(method, path, body) {
@@ -211,22 +211,31 @@ function itemRow(it, opts = {}) {
   }
   if (qn) sub.push(`${qn} הצעות${chosenQuote(it.id) ? ' · נבחר ' + esc(chosenQuote(it.id).vendor) : ''}`);
   if (it.section === 'suppliers' && d.kashrut) sub.push(`✡️ ${esc(d.kashrut)}`);
+  const chip = it.status === 'done' ? '<span class="chip g">הושלם ✓</span>' : it.status === 'doing' ? '<span class="chip y">בתהליך</span>' : '<span class="chip">לא התחיל</span>';
   return `<div class="row ${it.status === 'done' ? 'done' : ''}" data-open="${it.id}">
-    <button class="st ${it.status}" data-cycle="${it.id}" aria-label="שינוי סטטוס">${it.status === 'done' ? '✓' : it.status === 'doing' ? '…' : ''}</button>
-    <div class="main"><div class="ttl">${esc(it.title)}</div>${sub.length ? `<div class="sub">${sub.join('<span>·</span>')}</div>` : ''}</div>
+    <button class="st ${it.status === 'done' ? 'done' : ''}" data-check="${it.id}" aria-label="סימון כבוצע">${it.status === 'done' ? '✓' : ''}</button>
+    <div class="main"><div class="ttl">${esc(it.title)}</div><div class="sub">${chip}${sub.length ? sub.join('<span>·</span>') : ''}</div></div>
     ${cost ? `<div class="amt">${nis(cost)}</div>` : ''}
   </div>`;
 }
 
 function bindRows(root) {
-  root.querySelectorAll('[data-cycle]').forEach((b) => (b.onclick = (e) => {
+  root.querySelectorAll('[data-check]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation();
-    const it = S.data.items.find((i) => i.id === +b.dataset.cycle);
-    const next = NEXT_STATUS[it.status] || 'doing';
-    it.status = next; render();
-    act(() => api('PUT', '/items/' + it.id, { status: next }), next === 'done' ? '✓ הושלם' : null);
+    const it = S.data.items.find((i) => i.id === +b.dataset.check);
+    setStatus(it, it.status === 'done' ? (it._prev || 'todo') : 'done');
   }));
   root.querySelectorAll('[data-open]').forEach((r) => (r.onclick = () => openItem(+r.dataset.open)));
+}
+
+function setStatus(it, next) {
+  const prev = it.status;
+  if (prev === next) return;
+  it._prev = prev;
+  it.status = next; render();
+  const msg = next === 'done' ? `✓ "${it.title}" סומן כהושלם` : `"${it.title}" ← ${STATUS[next]}`;
+  act(() => api('PUT', '/items/' + it.id, { status: next }))
+    .then(() => toast(msg, () => act(() => api('PUT', '/items/' + it.id, { status: prev }), 'בוטל ↩')));
 }
 
 function viewHome(app) {
@@ -292,7 +301,10 @@ function viewSection(app, sec) {
   if (!s) { location.hash = '#/'; return; }
   const all = itemsOf(sec);
   const f = S.filter;
-  const shown = all.filter((i) => (f === 'all' ? true : f === 'done' ? i.status === 'done' : i.status !== 'done'));
+  const order = { doing: 0, todo: 1, done: 2 };
+  const shown = all.filter((i) => (f === 'all' ? true : f === 'done' ? i.status === 'done' : i.status !== 'done'))
+    .sort((a, b) => order[a.status] - order[b.status] || a.sort - b.sort || a.id - b.id);
+  const cnt = { all: all.length, open: all.filter((i) => i.status !== 'done').length, done: all.filter((i) => i.status === 'done').length };
   const total = all.reduce((a, i) => a + plannedCost(i), 0);
   const p = progressOf(all);
   app.innerHTML = `
@@ -303,8 +315,9 @@ function viewSection(app, sec) {
     </div>
     ${sec === 'branding' ? `<a class="card" href="#/names" style="display:block;margin-top:10px"><div class="between"><b>✨ שם המאפייה</b><span class="link">${S.data.settings.bakery_name ? esc(S.data.settings.bakery_name) : itemsOf('names').length + ' רעיונות'} ←</span></div></a>` : ''}
     <div class="filters mt">
-      ${[['open', 'פתוחים'], ['done', 'הושלמו'], ['all', 'הכל']].map(([k, l]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}
+      ${[['all', 'הכל'], ['open', 'פתוחים'], ['done', 'הושלמו']].map(([k, l]) => `<button data-f="${k}" class="${f === k ? 'on' : ''}">${l} (${cnt[k]})</button>`).join('')}
     </div>
+    <div class="hint">☑️ לחיצה על הריבוע מסמנת שהפריט הושלם (לחיצה נוספת מבטלת). לחיצה על השורה פותחת פרטים, ושם אפשר לסמן "בתהליך".</div>
     <div class="list">${shown.length ? shown.map((i) => itemRow(i)).join('') : '<div class="empty">אין כאן כלום</div>'}</div>
     <button class="fab" id="add">+ הוסף</button>
     <div style="height:70px"></div>`;
