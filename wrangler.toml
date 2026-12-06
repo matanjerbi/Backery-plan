@@ -1,0 +1,14 @@
+name = "bakery-plan"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bakery-plan-db"
+database_id = "f0009d86-d062-42d7-92bf-ad96db68a4f2"

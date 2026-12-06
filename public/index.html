@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>תוכנית המאפייה</title>
+  <meta name="theme-color" content="#7A4A24">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app"></div>
+  <nav id="nav" class="nav hidden">
+    <a href="#/" data-r="home"><span>🏠</span>בית</a>
+    <a href="#/budget" data-r="budget"><span>💰</span>תקציב</a>
+    <a href="#/menu" data-r="menu"><span>🥐</span>תפריט</a>
+    <a href="#/log" data-r="log"><span>🕑</span>פעילות</a>
+    <a href="#/settings" data-r="settings"><span>⚙️</span>הגדרות</a>
+  </nav>
+  <div id="sheet-wrap" class="sheet-wrap hidden"><div class="sheet-bg"></div><div id="sheet" class="sheet"></div></div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
